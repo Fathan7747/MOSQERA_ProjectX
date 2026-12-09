@@ -3,9 +3,9 @@ $title = 'Masuk Portal Pengurus';
 $page = 'login';
 require_once 'config.php';
 
-// Jika sudah login, langsung ke dashboard admin
+// Jika sudah login, arahkan sesuai role pengguna
 if (!empty($_SESSION['user'])) {
-    header('Location: admin.php');
+    header('Location: ' . (is_pengurus() ? 'admin.php' : 'transparansi.php'));
     exit;
 }
 
@@ -29,14 +29,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($u && password_verify($password, $u['password'])) {
         session_regenerate_id(true);
-        $rolePengurus = (strtolower($u['role'] ?? '') === 'jamaah') ? 'jamaah' : 'Pengurus';
+        $rolePengurus = (strtolower(trim($u['role'] ?? '')) === 'jamaah') ? 'jamaah' : 'Pengurus';
         $_SESSION['user'] = [
             'id'    => $u['id'],
             'nama'  => $u['nama'],
             'email' => $u['email'],
             'role'  => $rolePengurus
         ];
-        header('Location: admin.php');
+        header('Location: ' . ($rolePengurus === 'Pengurus' ? 'admin.php' : 'transparansi.php'));
         exit;
     } else {
         $err = 'Email atau kata sandi tidak cocok. Mohon periksa kembali.';

@@ -14,9 +14,14 @@ $namaMasjid = pengaturan($db, 'nama_masjid', "MASJID BAITURRAHIM");
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css?v=<?= file_exists(__DIR__ . '/../assets/css/style.css') ? filemtime(__DIR__ . '/../assets/css/style.css') : time() ?>">
 </head>
-<body>
+<?php
+$isPengurusUser = is_pengurus();
+$isReportPage = in_array($page, ['transparansi', 'transaksi_detail'], true);
+$restrictReportPrint = (!$isPengurusUser && $isReportPage);
+?>
+<body class="<?= $restrictReportPrint ? 'no-report-print' : '' ?>">
 
-<header class="site-header">
+<header class="site-header no-print">
   <div class="nav-container">
     <a class="brand-logo" href="index.php">
       <span class="brand-title">MOSQERA</span>
@@ -34,7 +39,11 @@ $namaMasjid = pengaturan($db, 'nama_masjid', "MASJID BAITURRAHIM");
       <a href="kegiatan.php" class="nav-link <?= in_array($page, ['kegiatan', 'jadwal']) ? 'active' : '' ?>">Jadwal & Kegiatan</a>
 
       <?php if (!empty($_SESSION['user'])): ?>
-        <a href="admin.php" class="btn" style="background:#ffffff; color:var(--primary); font-weight:700; padding:8px 16px; font-size:0.88rem; border-radius:var(--radius-sm);">Panel Pengurus</a>
+        <?php if ($isPengurusUser): ?>
+          <a href="admin.php" class="btn" style="background:#ffffff; color:var(--primary); font-weight:700; padding:8px 16px; font-size:0.88rem; border-radius:var(--radius-sm);">Panel Pengurus</a>
+        <?php else: ?>
+          <span style="color:rgba(255,255,255,0.92); font-size:0.86rem; font-weight:600; padding:6px 10px; border:1px solid rgba(255,255,255,0.22); border-radius:var(--radius-sm);">Jamaah: <?= e($_SESSION['user']['nama'] ?? 'Jamaah') ?></span>
+        <?php endif; ?>
         <a href="logout.php" class="admin-btn-logout" style="margin-left:4px;">Keluar</a>
       <?php else: ?>
         <a href="login.php" class="btn-login-header">Login Pengurus</a>
@@ -42,3 +51,4 @@ $namaMasjid = pengaturan($db, 'nama_masjid', "MASJID BAITURRAHIM");
     </nav>
   </div>
 </header>
+<script>window.MOSQERA_IS_PENGURUS = <?= $isPengurusUser ? 'true' : 'false' ?>;</script>

@@ -13,6 +13,31 @@ if (!function_exists('e')) {
     }
 }
 
+if (!function_exists('is_pengurus')) {
+    /**
+     * Mengecek apakah pengguna saat ini login dengan hak akses Pengurus.
+     */
+    function is_pengurus() {
+        if (empty($_SESSION['user']) || !is_array($_SESSION['user'])) {
+            return false;
+        }
+        $role = strtolower(trim($_SESSION['user']['role'] ?? ''));
+        return $role !== '' && $role !== 'jamaah';
+    }
+}
+
+if (!function_exists('is_jamaah')) {
+    /**
+     * Mengecek apakah pengguna saat ini login dengan role Jamaah.
+     */
+    function is_jamaah() {
+        if (empty($_SESSION['user']) || !is_array($_SESSION['user'])) {
+            return false;
+        }
+        return strtolower(trim($_SESSION['user']['role'] ?? '')) === 'jamaah';
+    }
+}
+
 if (!function_exists('rupiah')) {
     /**
      * Format angka desimal ke standar format mata uang Rupiah (Rp).

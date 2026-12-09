@@ -15,6 +15,12 @@ if ($id > 0) {
 require 'includes/header.php';
 ?>
 
+<?php if (!is_pengurus()): ?>
+<div class="print-restricted-notice" aria-hidden="true">
+  Fitur cetak dan unduh laporan kas hanya tersedia untuk akun Pengurus Masjid.
+</div>
+<?php endif; ?>
+
 <div class="page-container" style="max-width: 860px; margin: 32px auto;">
 
   <!-- Tombol Navigasi Kembali -->
@@ -27,19 +33,21 @@ require 'includes/header.php';
       <a href="transparansi.php" class="btn btn-secondary" style="padding: 8px 16px; font-size: 0.88rem; margin-left: 6px;">
         Transparansi Kas
       </a>
-      <?php if (!empty($_SESSION['user'])): ?>
+      <?php if (is_pengurus()): ?>
         <a href="admin.php?tab=kas" class="btn btn-secondary" style="padding: 8px 16px; font-size: 0.88rem; margin-left: 6px;">
           Buku Kas Admin
         </a>
       <?php endif; ?>
     </div>
 
-    <div>
-      <button onclick="window.print()" class="btn btn-secondary" style="padding: 8px 16px; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 6px;">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-        <span>Cetak Lembar Bukti</span>
-      </button>
-    </div>
+    <?php if (is_pengurus()): ?>
+      <div>
+        <button onclick="window.print()" class="btn btn-secondary" style="padding: 8px 16px; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 6px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+          <span>Cetak Lembar Bukti</span>
+        </button>
+      </div>
+    <?php endif; ?>
   </div>
 
   <?php if (!$transaksi): ?>
@@ -167,9 +175,11 @@ require 'includes/header.php';
                   <a href="<?= e($buktiUrl) ?>" target="_blank" class="btn btn-secondary" style="padding: 8px 18px; font-size: 0.9rem;">
                     Buka Dokumen PDF di Tab Baru &rarr;
                   </a>
-                  <a href="<?= e($buktiUrl) ?>" download class="btn btn-primary" style="padding: 8px 18px; font-size: 0.9rem;">
-                    Unduh File PDF
-                  </a>
+                  <?php if (is_pengurus()): ?>
+                    <a href="<?= e($buktiUrl) ?>" download class="btn btn-primary" style="padding: 8px 18px; font-size: 0.9rem;">
+                      Unduh File PDF
+                    </a>
+                  <?php endif; ?>
                 </div>
               </div>
             <?php endif; ?>
@@ -184,9 +194,11 @@ require 'includes/header.php';
               <a href="<?= e($buktiUrl) ?>" target="_blank" class="btn btn-secondary" style="font-size: 0.85rem; padding: 7px 14px;">
                 Buka di Tab Baru
               </a>
-              <a href="<?= e($buktiUrl) ?>" download class="btn btn-primary" style="font-size: 0.85rem; padding: 7px 14px;">
-                Unduh File Bukti
-              </a>
+              <?php if (is_pengurus()): ?>
+                <a href="<?= e($buktiUrl) ?>" download class="btn btn-primary" style="font-size: 0.85rem; padding: 7px 14px;">
+                  Unduh File Bukti
+                </a>
+              <?php endif; ?>
             </div>
           <?php endif; ?>
 

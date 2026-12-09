@@ -19,8 +19,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $catatanDoa = trim($_POST['catatan_doa'] ?? '');
 
     $uploadRes = simpan_bukti_transaksi('bukti_file', 'donasi_');
+    $kampanyeDipilih = null;
+    if ($kampanyeId > 0) {
+        $stmtKamp = $db->prepare("SELECT id, judul, status FROM kampanye_donasi WHERE id = ? LIMIT 1");
+        $stmtKamp->execute([$kampanyeId]);
+        $kampanyeDipilih = $stmtKamp->fetch();
+    }
+
     if (!$uploadRes['success']) {
         $errorMsg = $uploadRes['error'];
+    } elseif ($kampanyeId > 0 && (!$kampanyeDipilih || $kampanyeDipilih['status'] !== 'Aktif')) {
+        $errorMsg = 'Maaf, proyek donasi yang dipilih sudah ditutup dan tidak lagi menerima donasi.';
     } elseif ($nominal < 10000) {
         $errorMsg = 'Nominal donasi minimal Rp 10.000.';
     } else {
@@ -47,19 +56,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 // Ambil Daftar Kampanye
 $kampanyeList = $db->query("SELECT * FROM kampanye_donasi ORDER BY (status='Aktif') DESC, id DESC")->fetchAll();
 
-// Ambil Kampanye Terpilih jika ada
+// Ambil Kampanye Terpilih jika ada (hanya proyek yang masih dibuka / Aktif)
 $idSelected = intval($_GET['id'] ?? 0);
 $selectedKampanye = null;
+$selectedClosedNotice = false;
 if ($idSelected > 0) {
     foreach ($kampanyeList as $k) {
         if ($k['id'] == $idSelected) {
-            $selectedKampanye = $k;
+            if ($k['status'] === 'Aktif') {
+                $selectedKampanye = $k;
+            } else {
+                $selectedClosedNotice = true;
+            }
             break;
         }
     }
 }
-if (!$selectedKampanye && count($kampanyeList) > 0) {
-    $selectedKampanye = $kampanyeList[0];
+if (!$selectedKampanye) {
+    foreach ($kampanyeList as $k) {
+        if ($k['status'] === 'Aktif') {
+            $selectedKampanye = $k;
+            break;
+        }
+    }
 }
 
 // Donasi Terkini untuk Transparansi
@@ -87,20 +106,18 @@ require 'includes/header.php';
   <?php endif; ?>
   <?php if ($errorMsg): ?>
     <div class="alert alert-error"><?= e($errorMsg) ?></div>
+  <?php elseif ($selectedClosedNotice): ?>
+    <div class="alert alert-error">Proyek donasi yang dipilih sudah ditutup. Silakan pilih proyek lain yang masih dibuka atau salurkan ke Infaq Kas Umum Masjid.</div>
   <?php endif; ?>
 
   <!-- Daftar Proyek Donasi -->
   <div class="campaign-grid">
     <?php foreach ($kampanyeList as $k): 
       $persen = $k['target_dana'] > 0 ? min(100, round(($k['terkumpul'] / $k['target_dana']) * 100)) : 0;
-      $sisaHari = null;
-      if ($k['batas_waktu']) {
-          $diff = (strtotime($k['batas_waktu']) - time()) / (60 * 60 * 24);
-          $sisaHari = max(0, ceil($diff));
-      }
+      $isOpen = ($k['status'] === 'Aktif');
     ?>
       <div class="campaign-card" style="border:<?= ($selectedKampanye && $selectedKampanye['id']==$k['id']) ? '2px solid var(--primary)' : '1px solid var(--border)' ?>;">
-        <span class="campaign-cat"><?= e($k['kategori']) ?> · <?= e($k['status']) ?></span>
+        <span class="campaign-cat"><?= e($k['kategori']) ?> · <?= $isOpen ? 'Dibuka' : 'Ditutup' ?></span>
         <h3 class="campaign-title"><?= e($k['judul']) ?></h3>
         <p class="campaign-desc"><?= e($k['deskripsi']) ?></p>
 
@@ -114,15 +131,15 @@ require 'includes/header.php';
           </div>
         </div>
 
-        <?php if ($sisaHari !== null): ?>
-          <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;">
-            Waktu tersisa: <strong><?= $sisaHari ?> hari lagi</strong>
-          </div>
+        <?php if ($isOpen): ?>
+          <a href="kampanye.php?id=<?= $k['id'] ?>#donasi-form" class="btn btn-primary" style="margin-top:auto; width:100%;">
+            Donasi Proyek Ini
+          </a>
+        <?php else: ?>
+          <span class="btn btn-secondary" style="margin-top:auto; width:100%; opacity:0.65; cursor:not-allowed; pointer-events:none;">
+            Proyek Sudah Ditutup
+          </span>
         <?php endif; ?>
-
-        <a href="kampanye.php?id=<?= $k['id'] ?>#donasi-form" class="btn btn-primary" style="margin-top:auto; width:100%;">
-          Donasi Proyek Ini
-        </a>
       </div>
     <?php endforeach; ?>
   </div>

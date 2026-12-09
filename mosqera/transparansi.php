@@ -37,13 +37,19 @@ $alamatMasjid = pengaturan($db, 'alamat', "Jl. Jend. Sudirman No.70, Rembiga, Ke
 require 'includes/header.php';
 ?>
 
-<!-- Header Khusus Cetak Mading / PDF -->
+<?php if (is_pengurus()): ?>
+<!-- Header Khusus Cetak Mading / PDF (Khusus Pengurus) -->
 <div class="print-header">
   <h2 style="margin:0; font-size:1.6rem;"><?= e($namaMasjid) ?></h2>
   <p style="margin:4px 0 12px; font-size:0.9rem;"><?= e($alamatMasjid) ?></p>
   <h3 style="margin:0; font-size:1.2rem; text-decoration:underline;">LAPORAN TRANSPARANSI KEUANGAN KAS MASJID</h3>
-  <small>Tanggal Cetak: <?= e(tanggal_indo()) ?> · Laporan Terbuka untuk Seluruh Jamaah</small>
+  <small>Tanggal Cetak: <?= e(tanggal_indo()) ?> · Dicetak oleh Pengurus DKM</small>
 </div>
+<?php else: ?>
+<div class="print-restricted-notice" aria-hidden="true">
+  Fitur cetak dan unduh laporan kas hanya tersedia untuk akun Pengurus Masjid.
+</div>
+<?php endif; ?>
 
 <div class="page-container">
   
@@ -53,9 +59,11 @@ require 'includes/header.php';
       <h1 class="page-title">Transparansi Keuangan Kas Masjid</h1>
       <p class="page-lead">Laporan resmi keuangan masjid yang disajikan secara akuntabel, dapat diakses dan diperiksa oleh seluruh jamaah tanpa perlu login.</p>
     </div>
-    <div style="display:flex; gap:10px;">
-      <button onclick="window.print()" class="btn btn-secondary">Cetak Laporan</button>
-    </div>
+    <?php if (is_pengurus()): ?>
+      <div style="display:flex; gap:10px;">
+        <button onclick="window.print()" class="btn btn-secondary">Cetak Laporan</button>
+      </div>
+    <?php endif; ?>
   </div>
 
   <!-- Widget Ringkasan Kas Utama -->

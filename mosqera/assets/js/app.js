@@ -275,9 +275,12 @@
         const logoutLink = e.target.closest('a[href*="logout.php"], .admin-btn-logout');
         if (logoutLink) {
           e.preventDefault();
+          const logoutMsg = window.MOSQERA_IS_PENGURUS
+            ? 'Apakah Anda yakin ingin keluar dari Portal Pengurus MOSQERA?'
+            : 'Apakah Anda yakin ingin keluar dari akun MOSQERA?';
           this.confirm({
             title: 'Konfirmasi Keluar',
-            message: 'Apakah Anda yakin ingin keluar dari Portal Pengurus MOSQERA?',
+            message: logoutMsg,
             confirmText: 'Logout',
             cancelText: 'Batal',
             type: 'warning'
@@ -970,12 +973,16 @@
       const jenisText = isMasuk ? 'Uang Masuk (+)' : 'Uang Keluar (-)';
       const nominalFmt = this.formatRupiah(data.nominal);
 
+      const canDownload = Boolean(window.MOSQERA_IS_PENGURUS);
       let buktiHTML = '';
       if (data.bukti_file && data.bukti_url) {
         const ext = (data.bukti_file.split('.').pop() || '').toLowerCase();
         const isPdf = ext === 'pdf';
 
         if (isPdf) {
+          const pdfDownloadBtn = canDownload
+            ? `<a href="${data.bukti_url}" download class="btn btn-primary" style="padding:6px 14px; font-size:0.84rem;">Unduh File</a>`
+            : '';
           buktiHTML = `
             <div class="transaksi-bukti-section">
               <div class="transaksi-bukti-title">
@@ -998,13 +1005,14 @@
                 <a href="${data.bukti_url}" target="_blank" class="btn btn-secondary" style="padding:6px 14px; font-size:0.84rem;">
                   Buka Dokumen PDF &rarr;
                 </a>
-                <a href="${data.bukti_url}" download class="btn btn-primary" style="padding:6px 14px; font-size:0.84rem;">
-                  Unduh File
-                </a>
+                ${pdfDownloadBtn}
               </div>
             </div>
           `;
         } else {
+          const imgDownloadBtn = canDownload
+            ? `<a href="${data.bukti_url}" download class="btn-bukti-action" style="background:var(--primary-subtle); color:var(--primary); border-color:#cce5e0;">Unduh Bukti</a>`
+            : '';
           buktiHTML = `
             <div class="transaksi-bukti-section">
               <div class="transaksi-bukti-title">
@@ -1024,9 +1032,7 @@
                 <a href="${data.bukti_url}" target="_blank" class="btn-bukti-action">
                   Buka di Tab Baru
                 </a>
-                <a href="${data.bukti_url}" download class="btn-bukti-action" style="background:var(--primary-subtle); color:var(--primary); border-color:#cce5e0;">
-                  Unduh Bukti
-                </a>
+                ${imgDownloadBtn}
               </div>
             </div>
           `;
@@ -1206,13 +1212,95 @@
   window.bukaLightboxBukti = function(src, alt) { MosqeraDetailModal.openLightbox(src, alt); };
 
   // =========================================================================
-  // 7. BOOTSTRAP PADA DOCUMENT READY
+  // 7. SIDEBAR DRAWER PORTAL PENGURUS (HAMBURGER RESPONSIF MOBILE & TABLET)
+  // =========================================================================
+  const MosqeraPengurusSidebar = {
+    sidebar: null,
+    toggleBtn: null,
+    closeBtn: null,
+    backdrop: null,
+
+    init: function() {
+      this.sidebar = document.getElementById('pengurusSidebar');
+      this.toggleBtn = document.getElementById('pengurusSidebarToggle');
+      this.closeBtn = document.getElementById('pengurusSidebarClose');
+      this.backdrop = document.getElementById('pengurusSidebarBackdrop');
+
+      if (!this.sidebar || !this.toggleBtn) return;
+
+      this.toggleBtn.addEventListener('click', () => {
+        if (this.sidebar.classList.contains('is-open')) {
+          this.close();
+        } else {
+          this.open();
+        }
+      });
+
+      if (this.closeBtn) {
+        this.closeBtn.addEventListener('click', () => this.close());
+      }
+
+      if (this.backdrop) {
+        this.backdrop.addEventListener('click', () => this.close());
+      }
+
+      this.sidebar.querySelectorAll('.pengurus-nav-item').forEach(link => {
+        link.addEventListener('click', () => {
+          if (window.innerWidth <= 992) {
+            this.close();
+          }
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && this.sidebar.classList.contains('is-open')) {
+          this.close();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (window.innerWidth > 992 && this.sidebar.classList.contains('is-open')) {
+          this.close();
+        }
+      });
+    },
+
+    open: function() {
+      if (!this.sidebar) return;
+      this.sidebar.classList.add('is-open');
+      if (this.backdrop) {
+        this.backdrop.classList.add('is-open');
+        this.backdrop.setAttribute('aria-hidden', 'false');
+      }
+      if (this.toggleBtn) {
+        this.toggleBtn.setAttribute('aria-expanded', 'true');
+      }
+      document.body.classList.add('pengurus-drawer-open');
+    },
+
+    close: function() {
+      if (!this.sidebar) return;
+      this.sidebar.classList.remove('is-open');
+      if (this.backdrop) {
+        this.backdrop.classList.remove('is-open');
+        this.backdrop.setAttribute('aria-hidden', 'true');
+      }
+      if (this.toggleBtn) {
+        this.toggleBtn.setAttribute('aria-expanded', 'false');
+      }
+      document.body.classList.remove('pengurus-drawer-open');
+    }
+  };
+
+  // =========================================================================
+  // 8. BOOTSTRAP PADA DOCUMENT READY
   // =========================================================================
   function boot() {
     MosqeraUI.init();
     MosqeraBukti.init();
     MosqeraDetailModal.init();
     MosqeraPasswordToggle.init();
+    MosqeraPengurusSidebar.init();
     MosqeraScrollReveal.init();
     updatePrayerCountdown();
     setInterval(updatePrayerCountdown, 1000);

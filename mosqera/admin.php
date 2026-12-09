@@ -3,17 +3,21 @@ $title = 'Portal Pengurus & Admin';
 $page = 'admin';
 require_once 'config.php';
 
-// Pastikan user telah login
+// Pastikan user telah login dan memiliki hak akses Pengurus
 if (empty($_SESSION['user'])) {
     header('Location: login.php');
     exit;
 }
 
-$user = $_SESSION['user'];
-if (strtolower($user['role'] ?? '') !== 'jamaah') {
-    $user['role'] = 'Pengurus';
-    $_SESSION['user']['role'] = 'Pengurus';
+if (!is_pengurus()) {
+    header('Location: transparansi.php');
+    exit;
 }
+
+$user = $_SESSION['user'];
+$user['role'] = 'Pengurus';
+$_SESSION['user']['role'] = 'Pengurus';
+$isPengurus = true;
 $tab = $_GET['tab'] ?? 'dasbor';
 if ($tab === 'tpa') {
     header('Location: admin.php?tab=dasbor');
@@ -131,14 +135,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $judul = trim($_POST['judul'] ?? '');
     $kategori = trim($_POST['kategori'] ?? 'Fasilitas Masjid');
     $targetDana = floatval($_POST['target_dana'] ?? 0);
-    $batasWaktu = !empty($_POST['batas_waktu']) ? $_POST['batas_waktu'] : null;
     $deskripsi = trim($_POST['deskripsi'] ?? '');
 
     if (empty($judul) || $targetDana <= 0) {
         $err = 'Mohon isi nama kampanye dan target dana dengan benar.';
     } else {
-        $ins = $db->prepare("INSERT INTO kampanye_donasi (judul, kategori, target_dana, batas_waktu, deskripsi, status) VALUES (?,?,?,?,?,'Aktif')");
-        $ins->execute([$judul, $kategori, $targetDana, $batasWaktu, $deskripsi]);
+        $ins = $db->prepare("INSERT INTO kampanye_donasi (judul, kategori, target_dana, batas_waktu, deskripsi, status) VALUES (?,?,?,NULL,?,'Aktif')");
+        $ins->execute([$judul, $kategori, $targetDana, $deskripsi]);
         $msg = 'Program kampanye donasi baru berhasil dipublikasikan.';
     }
 }
@@ -288,56 +291,143 @@ $qrisImage = pengaturan($db, 'qris_image', "");
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css?v=<?= file_exists(__DIR__ . '/assets/css/style.css') ? filemtime(__DIR__ . '/assets/css/style.css') : time() ?>">
 </head>
-<body style="background:#f4f7f6;">
+<?php
+$menuItems = [
+    [
+        'tab' => 'dasbor',
+        'label' => 'Dasbor Utama',
+        'icon' => '<rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect>',
+    ],
+    [
+        'tab' => 'kas',
+        'label' => 'Buku Kas Masjid',
+        'icon' => '<rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path>',
+    ],
+    [
+        'tab' => 'donasi',
+        'label' => 'Manajemen ZISWAF & Donasi',
+        'icon' => '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>',
+    ],
+    [
+        'tab' => 'jadwal',
+        'label' => 'Manajemen Jadwal & Kajian',
+        'icon' => '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line>',
+    ],
+    [
+        'tab' => 'pengaturan',
+        'label' => 'Pengaturan Sistem',
+        'icon' => '<circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>',
+    ],
+];
+?>
+<body class="<?= $isPengurus ? 'pengurus-dashboard-body' : '' ?>" style="background:#f4f7f6;">
 
-<!-- Header Portal Pengurus (Senior Friendly: Jelas & Kontras) -->
-<header class="admin-navbar no-print">
-  <div class="admin-nav-container">
-    <div class="admin-brand-box">
-      <a class="admin-brand" href="admin.php">MOSQERA</a>
-      <span class="admin-brand-divider"></span>
-      <span class="admin-brand-masjid"><?= e($namaMasjid) ?></span>
+<?php if ($isPengurus): ?>
+  <!-- Header Portal Pengurus (Modern, Minimalis, Responsif) -->
+  <header class="admin-navbar admin-navbar--pengurus no-print">
+    <div class="admin-nav-container admin-nav-container--pengurus">
+      <div class="admin-brand-box">
+        <button type="button" class="pengurus-hamburger-btn" id="pengurusSidebarToggle" aria-label="Buka Menu Navigasi" aria-expanded="false" aria-controls="pengurusSidebar">
+          <span aria-hidden="true">&#9776;</span>
+        </button>
+        <a class="admin-brand" href="admin.php">MOSQERA</a>
+        <span class="admin-brand-divider"></span>
+        <span class="admin-brand-masjid"><?= e($namaMasjid) ?></span>
+      </div>
+
+      <div class="admin-user-info">
+        <span class="admin-user-greeting">Selamat Datang, <strong><?= e($user['nama']) ?></strong></span>
+        <a href="index.php" class="admin-btn-web" title="Buka Halaman Depan Masjid">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+          <span>Lihat Web</span>
+        </a>
+        <a href="logout.php" class="admin-btn-logout">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+          <span>Keluar</span>
+        </a>
+      </div>
     </div>
+  </header>
 
-    <div class="admin-user-info">
-      <span style="opacity:0.92;">Selamat Datang, <strong><?= e($user['nama']) ?></strong></span>
-      <a href="index.php" style="color:#ffffff; opacity:0.85; font-size:0.85rem; text-decoration:none; display:inline-flex; align-items:center; gap:5px; padding:6px 12px; border:1px solid rgba(255,255,255,0.25); border-radius:var(--radius-sm); transition:all 0.15s ease;" title="Buka Halaman Depan Masjid">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-        <span>Lihat Web</span>
-      </a>
-      <a href="logout.php" class="admin-btn-logout">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-        <span>Keluar</span>
-      </a>
+  <div class="pengurus-shell">
+    <!-- Sidebar Vertikal Kiri (Desktop/Laptop) & Drawer (Tablet/HP) -->
+    <aside id="pengurusSidebar" class="pengurus-sidebar no-print" aria-label="Navigasi Portal Pengurus">
+      <div class="pengurus-sidebar-mobile-head">
+        <div class="pengurus-sidebar-mobile-brand">
+          <strong>MOSQERA</strong>
+          <span>Portal Pengurus</span>
+        </div>
+        <button type="button" class="pengurus-sidebar-close" id="pengurusSidebarClose" aria-label="Tutup Menu Navigasi">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="pengurus-sidebar-user-card">
+        <div class="pengurus-sidebar-avatar" aria-hidden="true">
+          <?= e(mb_strtoupper(mb_substr(trim($user['nama'] ?: 'P'), 0, 1))) ?>
+        </div>
+        <div class="pengurus-sidebar-user-meta">
+          <strong><?= e($user['nama']) ?></strong>
+          <span><?= e($user['role']) ?></span>
+        </div>
+      </div>
+
+      <div class="pengurus-sidebar-section-label">Menu Navigasi</div>
+
+      <nav class="pengurus-sidebar-nav">
+        <?php foreach ($menuItems as $item): ?>
+          <a href="admin.php?tab=<?= e($item['tab']) ?>" class="pengurus-nav-item <?= $tab === $item['tab'] ? 'active' : '' ?>">
+            <svg class="pengurus-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><?= $item['icon'] ?></svg>
+            <span><?= e($item['label']) ?></span>
+          </a>
+        <?php endforeach; ?>
+      </nav>
+
+      <div class="pengurus-sidebar-footer">
+        <span class="pengurus-sidebar-masjid-name"><?= e($namaMasjid) ?></span>
+        <small>Portal Tata Kelola Masjid</small>
+      </div>
+    </aside>
+
+    <div id="pengurusSidebarBackdrop" class="pengurus-sidebar-backdrop no-print" aria-hidden="true"></div>
+
+    <div class="pengurus-content-wrap">
+<?php else: ?>
+  <!-- Header Portal Non-Pengurus (Dipertahankan Tanpa Perubahan) -->
+  <header class="admin-navbar no-print">
+    <div class="admin-nav-container">
+      <div class="admin-brand-box">
+        <a class="admin-brand" href="admin.php">MOSQERA</a>
+        <span class="admin-brand-divider"></span>
+        <span class="admin-brand-masjid"><?= e($namaMasjid) ?></span>
+      </div>
+
+      <div class="admin-user-info">
+        <span style="opacity:0.92;">Selamat Datang, <strong><?= e($user['nama']) ?></strong></span>
+        <a href="index.php" style="color:#ffffff; opacity:0.85; font-size:0.85rem; text-decoration:none; display:inline-flex; align-items:center; gap:5px; padding:6px 12px; border:1px solid rgba(255,255,255,0.25); border-radius:var(--radius-sm); transition:all 0.15s ease;" title="Buka Halaman Depan Masjid">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+          <span>Lihat Web</span>
+        </a>
+        <a href="logout.php" class="admin-btn-logout">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+          <span>Keluar</span>
+        </a>
+      </div>
     </div>
-  </div>
-</header>
+  </header>
 
-<!-- Tab Navigasi Admin Sesuai Sitemap -->
-<nav class="admin-nav-tabs no-print">
-  <div class="admin-nav-tabs-inner">
-    <a href="admin.php?tab=dasbor" class="admin-tab-item <?= $tab==='dasbor'?'active':'' ?>">
-      <svg class="admin-tab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-      <span>Dasbor Utama</span>
-    </a>
-    <a href="admin.php?tab=kas" class="admin-tab-item <?= $tab==='kas'?'active':'' ?>">
-      <svg class="admin-tab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></svg>
-      <span>Buku Kas Masjid</span>
-    </a>
-    <a href="admin.php?tab=donasi" class="admin-tab-item <?= $tab==='donasi'?'active':'' ?>">
-      <svg class="admin-tab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-      <span>Manajemen ZISWAF & Donasi</span>
-    </a>
-    <a href="admin.php?tab=jadwal" class="admin-tab-item <?= $tab==='jadwal'?'active':'' ?>">
-      <svg class="admin-tab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-      <span>Manajemen Jadwal & Kajian</span>
-    </a>
-    <a href="admin.php?tab=pengaturan" class="admin-tab-item <?= $tab==='pengaturan'?'active':'' ?>">
-      <svg class="admin-tab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-      <span>Pengaturan Sistem</span>
-    </a>
-  </div>
-</nav>
+  <!-- Tab Navigasi Admin Sesuai Sitemap -->
+  <nav class="admin-nav-tabs no-print">
+    <div class="admin-nav-tabs-inner">
+      <?php foreach ($menuItems as $item): ?>
+        <a href="admin.php?tab=<?= e($item['tab']) ?>" class="admin-tab-item <?= $tab === $item['tab'] ? 'active' : '' ?>">
+          <svg class="admin-tab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><?= $item['icon'] ?></svg>
+          <span><?= e($item['label']) ?></span>
+        </a>
+      <?php endforeach; ?>
+    </div>
+  </nav>
+<?php endif; ?>
 
 <!-- Header Print Khusus Laporan Mading -->
 <div class="print-header">
@@ -347,7 +437,7 @@ $qrisImage = pengaturan($db, 'qris_image', "");
   <small>Tanggal Cetak: <?= e(tanggal_indo()) ?> · Disahkan oleh Pengurus DKM</small>
 </div>
 
-<main class="page-container" style="padding-top:24px;">
+<main class="page-container<?= $isPengurus ? ' pengurus-main' : '' ?>" style="padding-top:24px;">
 
   <?php if ($msg): ?>
     <div class="alert alert-success no-print"><?= e($msg) ?></div>
@@ -511,7 +601,7 @@ $qrisImage = pengaturan($db, 'qris_image', "");
           $transparansiUrl = url_base_mosqera() . '/transparansi.php';
           $qrApiUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . rawurlencode($transparansiUrl);
         ?>
-        <div style="display:grid; grid-template-columns:1fr 200px; gap:24px; align-items:center; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius-md); padding:20px;">
+        <div class="mading-qr-grid">
           <div>
             <h4 style="margin:0 0 6px; font-size:1.1rem; color:var(--primary); font-family:inherit;">Pindai QR Code untuk Cek Laporan Real-Time</h4>
             <p style="margin:0; font-size:0.9rem; color:var(--text-muted); line-height:1.6;">
@@ -802,16 +892,9 @@ $qrisImage = pengaturan($db, 'qris_image', "");
           </div>
         </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label">Target Dana (Rp)</label>
-            <input type="number" name="target_dana" class="form-input" placeholder="Contoh: 15000000" min="100000" step="50000" required>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Batas Waktu Pengumpulan (Opsional)</label>
-            <input type="date" name="batas_waktu" class="form-input">
-          </div>
+        <div class="form-group">
+          <label class="form-label">Target Dana (Rp)</label>
+          <input type="number" name="target_dana" class="form-input" placeholder="Contoh: 15000000" min="100000" step="50000" required>
         </div>
 
         <div class="form-group">
@@ -835,7 +918,6 @@ $qrisImage = pengaturan($db, 'qris_image', "");
               <th>Target Dana</th>
               <th>Terkumpul</th>
               <th>Progress</th>
-              <th>Batas Waktu</th>
               <th>Status</th>
               <th class="no-print">Aksi</th>
             </tr>
@@ -855,7 +937,6 @@ $qrisImage = pengaturan($db, 'qris_image', "");
                     <div class="progress-bar-fill" style="width:<?= $p ?>%;"></div>
                   </div>
                 </td>
-                <td style="font-size:0.85rem; color:var(--text-muted);"><?= $kp['batas_waktu'] ? date('d/m/Y', strtotime($kp['batas_waktu'])) : 'Tanpa batas' ?></td>
                 <td><span class="badge-tag <?= $kp['status']==='Aktif'?'badge-masuk':'badge-keluar' ?>"><?= e($kp['status']) ?></span></td>
                 <td class="no-print" style="white-space:nowrap;">
                   <form method="post" style="display:inline;" data-confirm="Ubah status kampanye ini menjadi <?= $kp['status']==='Aktif'?'Selesai':'Aktif' ?>?" data-confirm-title="Ubah Status Kampanye" data-confirm-btn="Ubah" data-confirm-type="primary">
@@ -1189,7 +1270,7 @@ $qrisImage = pengaturan($db, 'qris_image', "");
       </div>
     </div>
 
-    <div style="display:grid; grid-template-columns:1.2fr 1fr; gap:24px;" class="form-row">
+    <div class="pengaturan-grid">
       
       <!-- FORM PROFIL & QRIS MASJID -->
       <div class="card">
@@ -1303,7 +1384,7 @@ $qrisImage = pengaturan($db, 'qris_image', "");
 
 </main>
 
-<footer class="site-footer no-print">
+<footer class="site-footer no-print"<?= $isPengurus ? ' style="margin-top:0;"' : '' ?>>
   <div class="footer-inner">
     <div>
       <strong style="color:#ffffff; font-size:1.05rem;"><?= e($namaMasjid) ?> · Portal Pengurus</strong>
@@ -1315,6 +1396,12 @@ $qrisImage = pengaturan($db, 'qris_image', "");
   </div>
 </footer>
 
+<?php if ($isPengurus): ?>
+    </div><!-- /.pengurus-content-wrap -->
+  </div><!-- /.pengurus-shell -->
+<?php endif; ?>
+
+<script>window.MOSQERA_IS_PENGURUS = true;</script>
 <script src="assets/js/app.js?v=<?= file_exists(__DIR__ . '/assets/js/app.js') ? filemtime(__DIR__ . '/assets/js/app.js') : time() ?>"></script>
 </body>
 </html>
