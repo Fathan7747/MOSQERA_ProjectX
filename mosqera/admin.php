@@ -608,7 +608,7 @@ $menuItems = [
               Jamaah dapat memindai QR Code di samping menggunakan kamera HP untuk melihat rincian setiap nota pengeluaran dan riwayat uang masuk secara lengkap di portal web MOSQERA.
             </p>
             <div style="margin-top:6px; font-size:0.8rem; color:var(--primary); font-weight:600; word-break:break-all;">
-              <?= e($transparansiUrl) ?>
+      
             </div>
           </div>
           <div style="text-align:center;">
